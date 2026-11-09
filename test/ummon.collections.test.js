@@ -1,8 +1,12 @@
 'use strict';
 
-var test = require("tap").test;
+var { expect, test } = require('@jest/globals');
+var helpers = require('./helpers');
 
 var ummon = require('..')({pause:true, autoSave:false});
+
+var createCollectionAndTasks = helpers.promisify(ummon, 'createCollectionAndTasks');
+var getTasks = helpers.promisify(ummon, 'getTasks');
 
 // Stub in some tasks
 var collection = {
@@ -22,39 +26,33 @@ var collection = {
       }
     }
   }
-}
+};
 
-test('Create a collection from an object', function(t){
-  t.plan(7);
-  ummon.createCollectionAndTasks(collection, function(err){
-    t.equal(ummon.defaults.barankay.cwd, '/Users/matt/tmp/', 'Defaults were set')
-    t.equal(ummon.tasks['barankay.send-text-messages'].command, 'sh test.sh', 'Tasks were set')
-    t.ok(ummon.timers['barankay.send-text-messages'], 'Timers were setup')
-    t.equal(ummon.config.collections.barankay.enabled, true, 'Settings were set')
-    ummon.getTasks(collection.collection, function(err, tasks){
-      t.equal(tasks[0].collection, 'barankay');
-      t.equal(tasks[0].defaults.cwd, '/Users/matt/tmp/');
-      t.equal(tasks[0].config.enabled, true);
-    })
-  });
-})
+test('Create a collection from an object', async function(){
+  await createCollectionAndTasks(collection);
 
-test('Try to load an empty collection', function(t){
-  t.plan(2);
+  expect(ummon.defaults.barankay.cwd).toBe('/Users/matt/tmp/');
+  expect(ummon.tasks['barankay.send-text-messages'].command).toBe('sh test.sh');
+  expect(ummon.timers['barankay.send-text-messages']).toBeTruthy();
+  expect(ummon.config.collections.barankay.enabled).toBe(true);
 
+  var tasks = await getTasks(collection.collection);
+  expect(tasks[0].collection).toBe('barankay');
+  expect(tasks[0].defaults.cwd).toBe('/Users/matt/tmp/');
+  expect(tasks[0].config.enabled).toBe(true);
+});
+
+test('Try to load an empty collection', async function(){
   var emptyCollection = {
     "collection": "empty",
     "config": {
       "enabled": false
     },
     "tasks": {}
-  }
+  };
 
-  ummon.createCollectionAndTasks(emptyCollection, function(err){
-    t.pass('Whew! It did get to the callback')
-    t.type(err, Error, '... and passed an error to the callback');
-  });
-})
+  await expect(createCollectionAndTasks(emptyCollection)).rejects.toBeInstanceOf(Error);
+});
 
 
 
@@ -75,26 +73,18 @@ var disabledCollection = {
       }
     }
   }
-}
+};
 
-test('Create a collection that is disabled', function(t){
-  t.plan(7);
-  ummon.createCollectionAndTasks(disabledCollection, function(err){
-    t.equal(ummon.defaults.disabledCollection.cwd, '/Users/matt/tmp/', 'Defaults were set')
-    t.equal(ummon.tasks['disabledCollection.send-text-messages'].command, 'sh test.sh', 'Tasks were set')
-    t.notOk(ummon.timers['disabledCollection.send-text-messages'], 'Timers were not setup')
-    t.equal(ummon.config.collections.disabledCollection.enabled, false, 'Settings were set')
-    ummon.getTasks(disabledCollection.collection, function(err, tasks){
-      t.equal(tasks[0].collection, 'disabledCollection');
-      t.equal(tasks[0].defaults.cwd, '/Users/matt/tmp/');
-      t.equal(tasks[0].config.enabled, false);
-    })
-  });
-})
+test('Create a collection that is disabled', async function(){
+  await createCollectionAndTasks(disabledCollection);
 
-test('teardown', function(t){
-  setImmediate(function() {
-    process.exit();
-  });
-  t.end();
+  expect(ummon.defaults.disabledCollection.cwd).toBe('/Users/matt/tmp/');
+  expect(ummon.tasks['disabledCollection.send-text-messages'].command).toBe('sh test.sh');
+  expect(ummon.timers['disabledCollection.send-text-messages']).toBeFalsy(); // Timers were not setup
+  expect(ummon.config.collections.disabledCollection.enabled).toBe(false);
+
+  var tasks = await getTasks(disabledCollection.collection);
+  expect(tasks[0].collection).toBe('disabledCollection');
+  expect(tasks[0].defaults.cwd).toBe('/Users/matt/tmp/');
+  expect(tasks[0].config.enabled).toBe(false);
 });

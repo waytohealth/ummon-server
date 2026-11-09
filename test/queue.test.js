@@ -1,7 +1,6 @@
 'use strict';
 
-var test = require("tap").test;
-
+var { expect, jest, test } = require('@jest/globals');
 var queue = require('../lib/queue.js');
 
 var ummon = { emit: function(name) {}, log: { error: function(err){}} }; // emulate event emitter
@@ -11,87 +10,75 @@ var testQueue = queue({maxSize: 4}, ummon);
 
 //                    Construct!
 // - - - - - - - - - - - - - - - - - - - - - - - - -
-test('construct an instance of a queue', function(t){
-  t.plan(2);
-
-  t.ok(testQueue, 'The queue is instatiated');
-  t.equal(testQueue.items.length, 0, 'The queue is empty');
+test('construct an instance of a queue', function(){
+  expect(testQueue).toBeTruthy();
+  expect(testQueue.items).toHaveLength(0);
 });
 
 
-test('Test adding some items to the queue', function(t){
-  t.plan(1);
-
+test('Test adding some items to the queue', function(){
   testQueue.push({id: 'one', command:'one'});
   testQueue.push({id: 'two', command:'two'});
   testQueue.push({id: 'three', command:'three'});
   testQueue.push({id: 'four', command:'four'});
 
-  t.equal(testQueue.items.length, 4, 'There are four items in the queue');
+  expect(testQueue.items).toHaveLength(4);
 });
 
 
-test('Test adding an item to a full queue', function(t){
-  t.plan(1);
+test('Test adding an item to a full queue', function(){
+  var callback = jest.fn();
 
-  testQueue.push({id: 'five', command:'five'}, function(err){
-    t.ok(err, 'There is an error');
-  });
-})
+  testQueue.push({id: 'five', command:'five'}, callback);
+
+  expect(callback).toHaveBeenCalledTimes(1);
+  expect(callback.mock.calls[0][0]).toBeInstanceOf(Error);
+});
 
 
-test('Test retreiving the next item from the queue', function(t){
-  t.plan(2);
-
+test('Test retreiving the next item from the queue', function(){
   var item = testQueue.getNext();
 
-  t.equal(testQueue.items.length, 3, 'There are now three items in the queue');
-  t.equal(item.task.command, 'one', 'The correct item was returned');
+  expect(testQueue.items).toHaveLength(3);
+  expect(item.task.command).toBe('one');
 });
 
 
-test('Test retreiving the next item from the queue that is not currently running', function(t){
-  t.plan(2);
-
+test('Test retreiving the next item from the queue that is not currently running', function(){
   var item = testQueue.getNext(['two']);
 
-  t.equal(testQueue.items.length, 2, 'There are now two items in the queue');
-  t.equal(item.task.command, 'three', 'The correct item was returned');
+  expect(testQueue.items).toHaveLength(2);
+  expect(item.task.command).toBe('three');
 });
 
 
-test('Make sure an empty queue doesn\'t return undefined', function(t){
-  t.plan(4);
-
+test('Make sure an empty queue doesn\'t return undefined', function(){
   var item = testQueue.getNext(['two']);
 
-  t.equal(testQueue.items.length, 1, 'Theres now one item in the queue');
-  t.equal(item.task.command, 'four', 'The correct item was returned');
+  expect(testQueue.items).toHaveLength(1);
+  expect(item.task.command).toBe('four');
 
   var item2 = testQueue.getNext(['two']);
 
-  t.equal(testQueue.items.length, 1, 'Theres still one item in the queue');
-  t.equal(item2, false, 'No item was returned');
-})
+  expect(testQueue.items).toHaveLength(1);
+  expect(item2).toBe(false);
+});
 
 
-test('Remove every task from the queue', function(t){
-  t.plan(2);
-  t.equal(testQueue.items.length, 1, 'The queue has one item');
+test('Remove every task from the queue', function(){
+  expect(testQueue.items).toHaveLength(1);
   testQueue.clear();
-  t.equal(testQueue.items.length, 0, 'The queue is empty');
-})
+  expect(testQueue.items).toHaveLength(0);
+});
 
 
-test('Remove a certain task id from the queue', function(t){
-  t.plan(2);
-
+test('Remove a certain task id from the queue', function(){
   testQueue.push({id: 'task.one', command:'one'});
   testQueue.push({id: 'task.one', command:'one'});
   testQueue.push({id: 'task.three', command:'three'});
   testQueue.push({id: 'task.four', command:'four'});
 
   testQueue.clear('task.one');
-  t.equal(testQueue.items.length, 2, 'The are only two items in the queue');
-  t.equal(testQueue.items[0].task.id, 'task.three' , 'The first item is no longer task.one');
-})
+  expect(testQueue.items).toHaveLength(2);
+  expect(testQueue.items[0].task.id).toBe('task.three');
+});

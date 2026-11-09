@@ -8,3 +8,5 @@ npm-debug.log
 config/tasks/*
 config/config.json
 .idea
+
+coverage

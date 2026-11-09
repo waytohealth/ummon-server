@@ -1,40 +1,32 @@
 'use strict';
 
-var test = require("tap").test;
+var { expect, test } = require('@jest/globals');
+var helpers = require('./helpers');
 
 var ummon = require('..')({pause:true, autoSave:false});
 
-test('Create a tasks with simplified trigger', function(t) {
-  t.plan(8);
+var createTask = helpers.promisify(ummon, 'createTask');
 
-  ummon.createTask({
+test('Create a tasks with simplified trigger', async function() {
+  var everyminute = await createTask({
     "name":"everyminute",
     "command": "echo Hello;",
     "trigger": "* 5 * * *"
-  }, function(err, task){
-    t.ok(task, 'The callback returns a task');
-    t.ok(ummon.tasks['ummon.everyminute'], 'There is a everyminute task');
-    t.ok(ummon.tasks['ummon.everyminute'].trigger.time, 'There is a timed trigger');
-    t.ok(ummon.timers['ummon.everyminute'], 'There is a everyminute task timer');
   });
 
-  ummon.createTask({
+  expect(everyminute).toBeTruthy();
+  expect(ummon.tasks['ummon.everyminute']).toBeTruthy();
+  expect(ummon.tasks['ummon.everyminute'].trigger.time).toBeTruthy();
+  expect(ummon.timers['ummon.everyminute']).toBeTruthy();
+
+  var aftereveryminute = await createTask({
     "name":"aftereveryminute",
     "command": "echo Hello;",
     "trigger": "everyminute"
-  }, function(err, task){
-    t.ok(task, 'The callback returns a task');
-    t.ok(ummon.tasks['ummon.aftereveryminute'], 'There is a aftereveryminute task');
-    t.ok(ummon.tasks['ummon.aftereveryminute'].trigger.after, 'There is a trigger');
-    t.equal(ummon.getTaskReferences('ummon.everyminute')[0], 'ummon.aftereveryminute', 'aftereveryminute is dependent on everyminute');
   });
 
-});
-
-
-test('teardown', function(t){
-  setImmediate(function() {
-    process.exit();
-  });
-  t.end();
+  expect(aftereveryminute).toBeTruthy();
+  expect(ummon.tasks['ummon.aftereveryminute']).toBeTruthy();
+  expect(ummon.tasks['ummon.aftereveryminute'].trigger.after).toBeTruthy();
+  expect(ummon.getTaskReferences('ummon.everyminute')[0]).toBe('ummon.aftereveryminute');
 });
