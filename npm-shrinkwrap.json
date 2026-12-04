@@ -36,7 +36,8 @@
       "devDependencies": {
         "@jest/globals": "^29.7.0",
         "jest": "^29.7.0",
-        "rimraf": "^2.6.2"
+        "rimraf": "^2.6.2",
+        "socket.io-client": "2.0.4"
       },
       "engines": {
         "node": ">= 14"
@@ -4262,7 +4263,7 @@
     "node_modules/socket.io-client": {
       "version": "2.0.4",
       "resolved": "https://registry.npmjs.org/socket.io-client/-/socket.io-client-2.0.4.tgz",
-      "integrity": "sha1-CRilUkBtxeVAs4Dc2Xr8SmQzL44=",
+      "integrity": "sha512-dy30gOeQu8nitka60xDG1xutwmIiW+0pPBbBBZLgBCO2Sr4BODyxzcPDqiY2ZaV4kpAZguikwvRpo136mU5r0Q==",
       "dependencies": {
         "backo2": "1.0.2",
         "base64-arraybuffer": "0.1.5",
@@ -8158,7 +8159,7 @@
     "socket.io-client": {
       "version": "2.0.4",
       "resolved": "https://registry.npmjs.org/socket.io-client/-/socket.io-client-2.0.4.tgz",
-      "integrity": "sha1-CRilUkBtxeVAs4Dc2Xr8SmQzL44=",
+      "integrity": "sha512-dy30gOeQu8nitka60xDG1xutwmIiW+0pPBbBBZLgBCO2Sr4BODyxzcPDqiY2ZaV4kpAZguikwvRpo136mU5r0Q==",
       "requires": {
         "backo2": "1.0.2",
         "base64-arraybuffer": "0.1.5",
