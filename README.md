@@ -55,7 +55,7 @@ To set up ummon-server on Linux:
 
 ### Configuration
 
-* `name`: The name of your ummon instance. Defaults to `ummon.server`.
+* `name`: The name of your Ummon instance. Defaults to `ummon.server`.
 * `port`: The port Ummon will run and listen on. Defaults to `8888`.
 * `tasksPath`: Location of task configuration files. Consider `/var/lib/ummon/`. Defaults to  `./config/tasks/`.
 * `autoSave`: Whether to automatically save tasks to disk when changed. Defaults to `true`.
@@ -70,7 +70,7 @@ To set up ummon-server on Linux:
   * `count`: The total number of `periods` to keep. If the period is 1 week and the count is 4, it will keep a months worth of logs. Defaults to `4`.
 * `credentials`: The username and password for API connections.
 * `globalTaskDefaults`: Settings to add to every task. Like `ENV` variables or a default `cwd`. Defaults to {}.
-* `pause`: Wheter Ummon is paused or not. A paused Ummon will not create any new workers. Defaults to false.
+* `pause`: Whether Ummon is paused or not. A paused Ummon will not create any new workers. Defaults to false.
 * `workerToCpuRatio`: The ratio of system CPUs to maximum workers. If a server has 4 cpus and a ratio of 1.25, Ummon will run no more than 5 simultaneous workers. Defaults to 1.25.
 
 ## License
