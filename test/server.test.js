@@ -35,7 +35,7 @@ jest.mock('../lib/ummon', function () {
 });
 
 // Keep a handle on the restify server so it can be closed afterwards
-var restify = require('restify');
+var restify = require('../lib/restify');
 var createServer = restify.createServer;
 var restifyServer;
 jest.spyOn(restify, 'createServer').mockImplementation(function () {
