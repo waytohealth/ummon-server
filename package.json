@@ -49,5 +49,6 @@
     "socket.io": "^2.0.4",
     "underscore": "^1.8.3",
     "uuid": "^3.2.1"
-  }
+  },
+  "files": ["server.js", "api.js", "db.js", "index.js", "lib/", "bin/", "config/config.defaults.json", "example/", "LICENSE-MIT"]
 }
