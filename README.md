@@ -1,8 +1,8 @@
-# ummon-server [![Build Status](https://secure.travis-ci.org/punkave/ummon-server.png?branch=master)](http://travis-ci.org/punkave/ummon-server)
+Maintained fork of ummon-server, originally by P'unk Avenue.
+
+# ummon-server
 
 Ummon is a Node.js application for managing and monitoring tasks on a server. Think of it as a lightweight hybrid of Jenkins & Resque.
-
-[![NPM](https://nodei.co/npm/ummon-server.png)](https://nodei.co/npm/ummon-server/)
 
 ### Goals of this project
 
@@ -37,18 +37,18 @@ Unlike [resque](https://github.com/resque/resque) or [node-worker-farm](https://
 
 ### Prerequisites
 
-Ummon has one dependency: [node.js](http://nodejs.org/), version 0.10 or above.
+Ummon has one dependency: [node.js](http://nodejs.org/), version 14 or above.
 
 ### Installation
 
 If you want to play around with Ummon to see what's possible:
 
-1. `sudo npm install -g ummon-server bunyan`
+1. `sudo npm install -g @waytohealth/ummon-server bunyan`
 2. Run `ummon-server` and read the output.
 
 To set up ummon-server on Linux:
 
-1. `sudo npm install -g ummon-server bunyan`
+1. `sudo npm install -g @waytohealth/ummon-server bunyan`
 2. Configure your init script and install it in your init dir. Check the example directory for a Red Hat 6 example init script.
 3. Modify or create `config.json`. If you're using the example init script, the file should be placed in `/etc/ummon/`.
 4. Once your init script is in place, you can start ummon with `/etc/init.d/ummon start`.

@@ -340,7 +340,7 @@ test('Return a log', function(t){
   var next = function(){};
 
   res.on('data', function(){
-    x++; // This isn't incremented with empty logs ie: Travis
+    x++; // This isn't incremented with empty logs ie: CI
   });
 
   res.on('end', function(){

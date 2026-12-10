@@ -1,6 +1,6 @@
 {
-  "name": "ummon-server",
-  "version": "0.1.21",
+  "name": "@waytohealth/ummon-server",
+  "version": "1.0.0",
   "lockfileVersion": 1,
   "requires": true,
   "dependencies": {

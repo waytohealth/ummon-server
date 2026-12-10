@@ -5,13 +5,22 @@
   "homepage": "https://github.com/waytohealth/ummon-server",
   "author": "P'unk Avenue LLC",
   "license": "MIT",
-  "repository": "git://github.com/waytohealth/ummon-server.git",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/waytohealth/ummon-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/waytohealth/ummon-server/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "ummon-server": "./server.js",
     "ummon-notify": "./bin/ummon-notify"
   },
   "engines": {
-    "node": ">= 6"
+    "node": ">= 14"
   },
   "scripts": {
     "test": "tap test"
