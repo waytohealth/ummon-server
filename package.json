@@ -1,11 +1,11 @@
 {
-  "name": "ummon-server",
+  "name": "@waytohealth/ummon-server",
   "description": "Ummon is a Node.js application for queuing, running, and monitoring tasks",
-  "version": "0.1.21",
-  "homepage": "https://github.com/ummon-server/ummon-server",
+  "version": "1.0.0",
+  "homepage": "https://github.com/waytohealth/ummon-server",
   "author": "P'unk Avenue LLC",
   "license": "MIT",
-  "repository": "git://github.com/ummon-server/ummon-server.git",
+  "repository": "git://github.com/waytohealth/ummon-server.git",
   "bin": {
     "ummon-server": "./server.js",
     "ummon-notify": "./bin/ummon-notify"
