@@ -1,23 +1,31 @@
 'use strict';
 
-var test = require("tap").test;
+var { expect, test } = require('@jest/globals');
 var moment = require("moment");
-var async = require("async");
+var helpers = require('./helpers');
 
 var ummon;
+var createTask;
+var updateTask;
+var deleteTask;
 
-test('construct an instance of ummon', function(t){
-  t.plan(1);
+test('construct an instance of ummon', function(){
   ummon = require('..')({pause: true, autoSave: false});
-  t.ok(ummon, 'The server should exists');
+  expect(ummon).toBeTruthy();
+
+  createTask = helpers.promisify(ummon, 'createTask');
+  updateTask = helpers.promisify(ummon, 'updateTask');
+  deleteTask = helpers.promisify(ummon, 'deleteTask');
 });
 
 var testRun;
 
-test('Create a task with a timed trigger and wait for it to add to the queue', function(t) {
-  t.plan(5);
+test('Create a task with a timed trigger and wait for it to add to the queue', async function() {
+  var queued = new Promise(function (resolve) {
+    ummon.once('queue.new', resolve);
+  });
 
-  ummon.createTask({
+  var task = await createTask({
     "name":"hello",
     "command": "echo Hello;",
     "env": {
@@ -26,111 +34,92 @@ test('Create a task with a timed trigger and wait for it to add to the queue', f
     "trigger": {
       "time": moment().add(100, 'ms').toDate()
     }
-  }, function(err, task){
-    t.ok(task, 'The callback returns a task');
-    t.ok(ummon.tasks['ummon.hello'], 'There is a hello task');
-    t.ok(ummon.timers['ummon.hello'], 'There is a hello task timer');
   });
 
-  ummon.once('queue.new', function(run){
-    testRun = run;
-    t.ok(true, 'The queue.new emitter was emited');
-    t.equal(run.task.id, 'ummon.hello', 'The task name was hello');
-  });
+  expect(task).toBeTruthy();
+  expect(ummon.tasks['ummon.hello']).toBeTruthy();
+  expect(ummon.timers['ummon.hello']).toBeTruthy();
 
-  setTimeout(function(){
-    t.equal(ummon.queue.length(), 1, 'There is one task in the queue after 1 second');
-  }, '101');
-
+  testRun = await queued;
+  expect(testRun.task.id).toBe('ummon.hello');
+  expect(ummon.queue.length()).toBe(1);
 });
 
 
-test('Test creating dependent tasks', function(t){
-  t.plan(4);
+test('Test creating dependent tasks', async function(){
+  await createTask({"name": "goodbye", "command": "echo goodbye && exit 1", "trigger": { "after": 'hello' }});
+  await createTask({"name":"one","command": "echo one" });
+  await createTask({"name":"two","command": "echo two", "trigger": {"after": "ummon.one"}});
+  await createTask({"name":"twotwo","command": "echo twotwo", "trigger": {"after": "ummon.one"}});
+  await createTask({"name":"three","command": "echo three", "trigger": {"after": "ummon.two"}});
+  await createTask({"name":"four","command": "echo four", "trigger": {"after": "ummon.three"}});
+  await createTask({"name":"five","command": "echo five", "trigger": {"after": "ummon.four"}});
+  await createTask({"name":"six","command": "echo six", "trigger": {"after": "ummon.five"}});
 
-  async.series([
-    function(callback){ ummon.createTask({"name": "goodbye", "command": "echo goodbye && exit 1", "trigger": { "after": 'hello' }},  callback); },
-    function(callback){ ummon.createTask({"name":"one","command": "echo one" }, callback); },
-    function(callback){ ummon.createTask({"name":"two","command": "echo two", "trigger": {"after": "ummon.one"}}, callback); },
-    function(callback){ ummon.createTask({"name":"twotwo","command": "echo twotwo", "trigger": {"after": "ummon.one"}}, callback); },
-    function(callback){ ummon.createTask({"name":"three","command": "echo three", "trigger": {"after": "ummon.two"}}, callback); },
-    function(callback){ ummon.createTask({"name":"four","command": "echo four", "trigger": {"after": "ummon.three"}}, callback); },
-    function(callback){ ummon.createTask({"name":"five","command": "echo five", "trigger": {"after": "ummon.four"}}, callback); },
-    function(callback){ ummon.createTask({"name":"six","command": "echo six", "trigger": {"after": "ummon.five"}}, callback); },
-  ],
-  function(err){
-    t.ok(ummon.tasks['ummon.goodbye'], 'There is a goodbye task');
-    t.equal(ummon.getTaskReferences('ummon.hello')[0], 'ummon.goodbye', 'ummon.hello is a dependent task for goodbye');
-    t.equal(ummon.getTaskReferences('ummon.one')[1], 'ummon.twotwo', 'task one is referenced by two tasks');
-    t.equal(ummon.getTaskDependencies('ummon.five')[0], 'ummon.four', 'task five is dependent on task four');
-  });
+  expect(ummon.tasks['ummon.goodbye']).toBeTruthy();
+  expect(ummon.getTaskReferences('ummon.hello')[0]).toBe('ummon.goodbye'); // ummon.hello is a dependent task for goodbye
+  expect(ummon.getTaskReferences('ummon.one')[1]).toBe('ummon.twotwo'); // task one is referenced by two tasks
+  expect(ummon.getTaskDependencies('ummon.five')[0]).toBe('ummon.four'); // task five is dependent on task four
 });
 
 
-test('Run the previously created tasks', function(t) {
-  t.plan(8);
-
+test('Run the previously created tasks', async function() {
   ummon.removeAllListeners(['queue.new','worker.complete']); //Delete old listeners to keep things simple
 
+  var queued = [];
   ummon.on('queue.new', function(run){
-    t.ok(true, 'The queue.new emitter was emited');
-    t.equal(run.task.id, 'ummon.goodbye', 'The task ummon.goodbye was added to the queue after hello completed');
-    t.equal(run.triggeredBy.id, testRun.id, 'The task ummon.goodbye was triggered by hello\'s last run');
+    queued.push(run);
   });
 
-  ummon.on('worker.complete', function(run){
-    t.ok(run, 'The worker.complete event was emited'); // Emitted twice for both tasks
-
-    setTimeout(function(){
-      t.equal(Object.keys(ummon.workers).length, 0, 'The workers object is now empty');
-    }, '100');
+  // Emitted twice: once for hello, once for goodbye
+  var completed = 0;
+  var bothComplete = new Promise(function (resolve) {
+    ummon.on('worker.complete', function(run){
+      completed++;
+      if (completed === 2) {
+        resolve();
+      }
+    });
   });
 
   ummon.config.pause = false;
   ummon.createWorkerIfReady();
 
   var pid = Object.keys(ummon.workers)[0];
-  t.equal(ummon.workers[pid].run.id, testRun.id, 'The worker is in the list');
+  expect(ummon.workers[pid].run.id).toBe(testRun.id);
+
+  await bothComplete;
+  await helpers.delay(100);
+
+  expect(Object.keys(ummon.workers)).toHaveLength(0);
+  // goodbye was added to the queue after hello completed, triggered by hello's last run
+  expect(queued).toHaveLength(1);
+  expect(queued[0].task.id).toBe('ummon.goodbye');
+  expect(queued[0].triggeredBy.id).toBe(testRun.id);
 });
 
 
-test('Test updating a task with a task trigger', function(t){
-  t.plan(4);
+test('Test updating a task with a task trigger', async function(){
+  var task = await updateTask('ummon.twotwo', {"trigger": 'ummon.two'});
 
-  ummon.updateTask('ummon.twotwo', {"trigger": 'ummon.two'},
-    function(err, task){
-      t.equal(task.command, "echo twotwo", "The method should return a new Task");
-      t.equal(ummon.getTaskReferences('ummon.one')[0], 'ummon.two', 'The good reference remains');
-      t.notOk(ummon.getTaskReferences('ummon.one')[1], 'The old reference was removed');
-      t.equal(ummon.getTaskDependencies('ummon.twotwo')[0], 'ummon.two', 'There is a new dependency');
-  });
+  expect(task.command).toBe("echo twotwo");
+  expect(ummon.getTaskReferences('ummon.one')[0]).toBe('ummon.two'); // The good reference remains
+  expect(ummon.getTaskReferences('ummon.one')[1]).toBeFalsy(); // The old reference was removed
+  expect(ummon.getTaskDependencies('ummon.twotwo')[0]).toBe('ummon.two'); // There is a new dependency
 });
 
 
-test('Test updating a task with a time trigger', function(t){
-  t.plan(2);
+test('Test updating a task with a time trigger', async function(){
+  var task = await updateTask('ummon.twotwo', {"trigger": '* 10 * * *'});
 
-  ummon.updateTask('ummon.twotwo', {"trigger": '* 10 * * *'},
-    function(err, task){
-      t.equal(task.command, "echo twotwo", "The method should return a new Task");
-      t.equal(ummon.timers['ummon.twotwo'].cronTime.source, '* 10 * * *', 'A new timer has been setup');
-  });
+  expect(task.command).toBe("echo twotwo");
+  expect(ummon.timers['ummon.twotwo'].cronTime.source).toBe('* 10 * * *');
 });
 
 
-test('Delete a task and its dependencies', function(t){
-  t.plan(2);
+test('Delete a task and its dependencies', async function(){
+  await deleteTask('ummon.five');
 
-  ummon.deleteTask('ummon.five', function(err, task){
-    t.notOk(ummon.getTaskReferences('ummon.four')[0], 'Task four has no more references');
-    t.notOk(ummon.getTaskDependencies('ummon.five')[0], 'The task has no dependent tasks');
-  });
-});
-
-
-test('teardown', function(t){
-  setImmediate(function() {
-    process.exit();
-  });
-  t.end();
+  expect(ummon.getTaskReferences('ummon.four')[0]).toBeFalsy(); // Task four has no more references
+  expect(ummon.getTaskDependencies('ummon.five')[0]).toBeFalsy(); // The task has no dependent tasks
 });

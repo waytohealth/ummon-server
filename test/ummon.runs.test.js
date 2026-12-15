@@ -1,40 +1,35 @@
 'use strict';
 
-var test = require("tap").test;
+var { expect, test } = require('@jest/globals');
+var helpers = require('./helpers');
 
 var ummon = require('..')({pause:true, autoSave:false});
 
-test('Add an existing task to the queue', function(t){
-  t.plan(4);
+var createTask = helpers.promisify(ummon, 'createTask');
+var runTask = helpers.promisify(ummon, 'runTask');
+
+var queued = [];
+
+ummon.on('queue.new', function(run){
+  queued.push(run);
+});
+
+test('Add an existing task to the queue', async function(){
   ummon.config.pause = true;
 
-  ummon.on('queue.new', function(run){
-    t.ok(true, 'The queue.new emitter was emited'); //Should fire twice
-  });
+  await createTask({"collection":"science", "name":"nye","command": "echo \"The science guy!\"" });
+  var run = await runTask('science.nye');
 
-  ummon.createTask({"collection":"science", "name":"nye","command": "echo \"The science guy!\"" }, function(err, task){
-    ummon.runTask('science.nye', function(err, run){
-      t.notOk(err, 'There is no error when an existing task is manual run');
-      t.equal(run.task.id, 'science.nye', 'A right task was loaded');
-      t.equal(run.triggeredBy, 'manual', 'A run is marked as manual');
-    });
-  })
+  expect(run.task.id).toBe('science.nye');
+  expect(run.triggeredBy).toBe('manual');
+  expect(queued).toHaveLength(1);
 });
 
 
-test('Run a command', function(t){
-  t.plan(2);
+test('Run a command', async function(){
   // Run a one-off command
-  ummon.runTask('echo hello', function(err, run){
-    t.notOk(err, 'There is no error when a one-off command is created');
-    t.ok(run, 'There is a run when a one-off command is created');
-  });
-})
+  var run = await runTask('echo hello');
 
-
-test('teardown', function(t){
-  setImmediate(function() {
-    process.exit();
-  });
-  t.end();
+  expect(run).toBeTruthy();
+  expect(queued).toHaveLength(2);
 });

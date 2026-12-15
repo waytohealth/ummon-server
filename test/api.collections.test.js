@@ -1,6 +1,7 @@
-var test = require("tap").test;
+'use strict';
 
-var stream = require('stream');
+var { expect, test } = require('@jest/globals');
+var callApi = require('./helpers').callApi;
 
 var ummon = require('../lib/ummon')({pause:true, autoSave:false});
 var api = require('../api')(ummon);
@@ -20,96 +21,48 @@ var collection = {
       }
     }
   }
-}
+};
 
 
-test('Create new collection', function(t){
-  t.plan(4);
+test('Create new collection', async function(){
+  var res = await callApi(api.setTasks, { params: { collection: collection.collection}, body: collection });
 
-  var req = { params: { collection: collection.collection}, body: collection };
-  var res = {};
-  var next = function(){};
-
-  res.json = function(status, json) {
-    t.equal(status, 200, 'The status should be 200');
-    t.equal(json.collections.length, 1, 'showTasks returns 1 collection');
-    t.equal(json.collections[0].collection, "barankay", 'There is an ummon collection');
-    t.ok(json.collections[0].tasks, 'There tasks in the ummon collection');
-  };
-
-  api.setTasks(req, res, next);
+  expect(res.status).toBe(200);
+  expect(res.json.collections).toHaveLength(1);
+  expect(res.json.collections[0].collection).toBe("barankay");
+  expect(res.json.collections[0].tasks).toBeTruthy();
 });
 
 
-test('Set a collections default settings', function(t){
-  t.plan(3);
+test('Set a collections default settings', async function(){
+  var res = await callApi(api.setCollectionDefaults, { params: { "collection":"ummon" }, body: {"cwd":"/home/matt"} });
 
-  var req = { params: { "collection":"ummon" }, body: {"cwd":"/home/matt"} };
-  var res = {};
-  var next = function(){};
-
-  res.json = function(status, json) {
-    t.equal(status, 200, 'The status should be 200');
-    t.equal(json.collection, 'ummon', 'The collection returned should be ummon');
-    t.equal(json.defaults.cwd, '/home/matt', 'The task command should be echo');
-  };
-
-  api.setCollectionDefaults(req, res, next);
+  expect(res.status).toBe(200);
+  expect(res.json.collection).toBe('ummon');
+  expect(res.json.defaults.cwd).toBe('/home/matt');
 });
 
 
-test('Show a collections default settings', function(t){
-  t.plan(3);
+test('Show a collections default settings', async function(){
+  var res = await callApi(api.getCollectionDefaults, { params: { "collection":"ummon" } });
 
-  var req = { params: { "collection":"ummon" } };
-  var res = {};
-  var next = function(){};
-
-  res.json = function(status, json) {
-    t.equal(status, 200, 'The status should be 200');
-    t.equal(json.collection, 'ummon', 'The collection returned should be ummon');
-    t.equal(json.defaults.cwd, '/home/matt', 'The task command should be echo');
-  };
-
-  api.getCollectionDefaults(req, res, next);
+  expect(res.status).toBe(200);
+  expect(res.json.collection).toBe('ummon');
+  expect(res.json.defaults.cwd).toBe('/home/matt');
 });
 
 
-test('Disable a collection', function(t){
-  t.plan(2);
+test('Disable a collection', async function(){
+  var res = await callApi(api.disableCollection, { params: { "collection":"barankay" } });
 
-  var req = { params: { "collection":"barankay" } };
-  var res = {};
-  var next = function(){};
-
-  res.json = function(status, json) {
-    t.equal(status, 200, 'The status should be 200');
-    t.similar(json.tasksDisabled, ['barankay.send-text-messages'], 'Specific tasks should of been disabled');
-  };
-
-  api.disableCollection(req, res, next);
+  expect(res.status).toBe(200);
+  expect(res.json.tasksDisabled).toEqual(['barankay.send-text-messages']);
 });
 
 
-test('Enable a collection', function(t){
-  t.plan(2);
+test('Enable a collection', async function(){
+  var res = await callApi(api.enableCollection, { params: { "collection":"barankay" } });
 
-  var req = { params: { "collection":"barankay" } };
-  var res = {};
-  var next = function(){};
-
-  res.json = function(status, json) {
-    t.equal(status, 200, 'The status should be 200');
-    t.similar(json.tasksEnabled, ['barankay.send-text-messages'], 'Specific tasks should of been enabled');
-  };
-
-  api.enableCollection(req, res, next);
-});
-
-
-test('teardown', function(t){
-  setImmediate(function() {
-    process.exit();
-  });
-  t.end();
+  expect(res.status).toBe(200);
+  expect(res.json.tasksEnabled).toEqual(['barankay.send-text-messages']);
 });

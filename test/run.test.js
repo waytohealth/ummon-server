@@ -1,39 +1,34 @@
 'use strict';
 
-var test = require("tap").test;
-
+var { expect, test } = require('@jest/globals');
 var run = require('../lib/run.js');
 
 var testRun;
 //                    Construct!
-// - - - - - - - - - - - - - - - - - - - - - - - - - 
-test('Test successfully creating a run', function(t){
-  t.plan(4);
-
+// - - - - - - - - - - - - - - - - - - - - - - - - -
+test('Test successfully creating a run', function(){
   testRun = run({
     "id":"default.sleep5",
     "command": "sleep 5 && echo 'Run Finished'"
   });
-  
-  t.ok(testRun, 'The test object should exist');
-  t.ok(testRun.id, 'The run should have an id');
-  t.type(testRun.created, 'number', 'The run should not have an started time');
-  t.equal(testRun.completed, null, 'The run should not have an completed time');
+
+  expect(testRun).toBeTruthy();
+  expect(testRun.id).toBeTruthy();
+  expect(typeof testRun.created).toBe('number');
+  expect(testRun.completed).toBeNull();
 });
 
-test('Test successfully starting a run', function(t){
-  t.plan(3);
-  t.equal(testRun.started, null, 'The run should not have an started time');
-  t.type(testRun.duration(), 'number', 'The run lenght should be a number');
+test('Test successfully starting a run', function(){
+  expect(testRun.started).toBeNull();
+  expect(typeof testRun.duration()).toBe('number');
   testRun.start();
-  t.type(testRun.started, 'number', 'The run should have an started time');
+  expect(typeof testRun.started).toBe('number');
 });
 
-test('Test successfully completing a run', function(t){
-  t.plan(4);
-  t.equal(testRun.completed, null, 'The run should not have an completed time');
+test('Test successfully completing a run', function(){
+  expect(testRun.completed).toBeNull();
   testRun.complete(0);
-  t.type(testRun.duration(), 'number', 'The run length should be a number');
-  t.type(testRun.completed, 'number', 'The run should have an completed time');
-  t.equal(testRun.exitCode, 0, 'The run should have an exit code of 0');
+  expect(typeof testRun.duration()).toBe('number');
+  expect(typeof testRun.completed).toBe('number');
+  expect(testRun.exitCode).toBe(0);
 });
