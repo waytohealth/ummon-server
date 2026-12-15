@@ -9,6 +9,15 @@ exports.promisify = function (obj, method) {
   return util.promisify(obj[method].bind(obj));
 };
 
+/**
+ * Resolve with the first argument of the next `event` the emitter fires
+ */
+exports.once = function (emitter, event) {
+  return new Promise(function (resolve) {
+    emitter.once(event, resolve);
+  });
+};
+
 exports.delay = function (ms) {
   return new Promise(function (resolve) {
     setTimeout(resolve, ms);

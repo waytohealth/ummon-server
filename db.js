@@ -74,10 +74,7 @@ module.exports = function (ummon) {
 
 
   /**
-   * Remove data from tasks object that is not neccesary for the saved json file
-   *
-   * @param  {[type]} collection [description]
-   * @return {[type]}            [description]
+   * Remove data from tasks object that is not necessary for the saved json file
    */
   db.cleanCollectionMetaData = function (collection) {
     // This is gross but deep clone code feels gross too
@@ -92,7 +89,6 @@ module.exports = function (ummon) {
         });
       }
     }
-    ;
 
     return collection;
   };

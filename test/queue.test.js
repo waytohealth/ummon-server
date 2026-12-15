@@ -82,3 +82,25 @@ test('Remove a certain task id from the queue', function(){
   expect(testQueue.items).toHaveLength(2);
   expect(testQueue.items[0].task.id).toBe('task.three');
 });
+
+
+
+test('A queue can be created from just an ummon instance', function(){
+  var q = queue({config: {}, emit: function(){}});
+
+  expect(q.maxSize).toBe(500);
+  expect(q.ummon.config).toEqual({});
+});
+
+
+test('A task already in the queue is not added again by its timer', function(){
+  var q = queue({maxSize: 4}, ummon);
+
+  q.push({id: 'task.timed', command: 'timed'}, 'timer');
+  q.push({id: 'task.timed', command: 'timed'}, 'timer');
+  expect(q.items).toHaveLength(1);
+
+  // ...but it can be when triggered by another task
+  q.push({id: 'task.timed', command: 'timed'}, {after: 'task.other'});
+  expect(q.items).toHaveLength(2);
+});

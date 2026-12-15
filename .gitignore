@@ -5,6 +5,8 @@ logs
 
 npm-debug.log
 
+ummon.pid
+
 config/tasks/*
 config/config.json
 .idea

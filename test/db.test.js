@@ -1,7 +1,9 @@
 'use strict';
 
-var { afterAll, expect, test } = require('@jest/globals');
+var { afterAll, expect, jest, test } = require('@jest/globals');
 var fs = require('fs');
+var os = require('os');
+var path = require('path');
 var rimraf = require('rimraf');
 var helpers = require('./helpers');
 
@@ -13,7 +15,10 @@ var loadTasks = helpers.promisify(db, 'loadTasks');
 var saveTasks = helpers.promisify(db, 'saveTasks');
 var getTask = helpers.promisify(ummon, 'getTask');
 
+var tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ummon-db-test-'));
+
 afterAll(function (done) {
+  rimraf.sync(tmpDir);
   rimraf(__dirname+'/fixtures/saveTasks', done);
 });
 
@@ -76,4 +81,42 @@ test('Save all tasks to files', async function(){
   expect(florida.collection).toBe('florida');
   expect(florida.tasks.task1).toBeTruthy();
   expect(florida.tasks.task3.trigger.after).toBe('florida.task2');
+});
+
+
+test('A tasks file that is not valid JSON is an error', async function(){
+  var file = path.join(tmpDir, 'invalid.tasks.json');
+  fs.writeFileSync(file, '{ not json');
+
+  await expect(loadCollectionFromFile(file)).rejects.toBeInstanceOf(SyntaxError);
+});
+
+
+test('A tasks file without a collection or tasks is malformed', async function(){
+  var file = path.join(tmpDir, 'malformed.tasks.json');
+  fs.writeFileSync(file, JSON.stringify({tasks: {}}));
+
+  await expect(loadCollectionFromFile(file)).rejects.toThrow('Malformed tasks config file');
+});
+
+
+test('Saving a collection that does not exist is an error', async function(){
+  await expect(helpers.promisify(db, 'saveCollection')('nope')).rejects.toThrow('There is no tasks or collections that match the provided filter');
+});
+
+
+test('Errors finding task files are passed along', async function(){
+  var boom = new Error('boom');
+  var isolatedDb;
+
+  jest.isolateModules(function () {
+    jest.doMock('glob', function () {
+      return function (pattern, callback) {
+        callback(boom);
+      };
+    });
+    isolatedDb = require('../db')(ummon);
+  });
+
+  await expect(helpers.promisify(isolatedDb, 'loadTasks')()).rejects.toBe(boom);
 });
