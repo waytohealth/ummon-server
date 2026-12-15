@@ -4,7 +4,6 @@
  * Module dependencies
  */
 var fs = require('fs');
-var restify = require('restify');
 var cp = require('child_process');
 var es = require('event-stream');
 var _ = require('underscore');
